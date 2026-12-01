@@ -21,6 +21,8 @@ typedef uint16_t u16;
 typedef uint32_t u32;
 typedef uint64_t u64;
 
+typedef size_t usize;
+
 typedef i8 b8;
 typedef i32 b32;
 
@@ -36,7 +38,8 @@ typedef struct {
 
 #define STRING8_LIT(txt) (string8){.str = txt, .len = sizeof(txt) - 1}
 
-#define STRING8_PTR(txt) (string8){.str = txt, .len = strlen(txt)}
+#define STRING8_PTR(txt)                                                       \
+  (string8) { .str = txt, .len = strlen(txt) }
 
 static inline u64 KiB(u64 n) { return n << 10; }
 static inline u64 MiB(u64 n) { return n << 20; }

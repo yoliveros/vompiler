@@ -2,16 +2,22 @@
 #include "lexer.h"
 
 inline static u8 lexer_peak(lexer *lexer) {
+  if (lexer->position >= lexer->buff.len)
+    return '\0';
+
   return lexer->buff.str[lexer->position];
 }
 
 inline static token *alloc_token(lexer *lexer) {
   token *t = PUSH_STRUCT(lexer->arena, token);
+  t->line = lexer->line;
+  t->column = lexer->column;
   return t;
 }
 
-inline static bool lexeme_match(string8 lexeme, char *keyword) {
-  return strncmp(keyword, lexeme.str, lexeme.len) == 0;
+inline static bool lexeme_match(string8 lexeme, const char *keyword) {
+  usize n = strlen(keyword);
+  return lexeme.len == n && memcmp(lexeme.str, keyword, n) == 0;
 }
 
 static void skip_whitespace(lexer *lexer) {
@@ -132,7 +138,9 @@ static token *read_operator(lexer *lexer) {
 
   u8 c = lexer_peak(lexer);
 
-  u8 next = lexer->buff.str[lexer->position + 1];
+  u8 next = '\0';
+  if (lexer->position + 1 < lexer->buff.len)
+    next = (u8)lexer->buff.str[lexer->position + 1];
 
   switch (c) {
   case '+':
@@ -151,6 +159,8 @@ static token *read_operator(lexer *lexer) {
       t->extra.op = OP_DEC;
     else if (next == '=')
       t->extra.op = OP_SUB_ASSIGN;
+    else if (next == '>')
+      t->extra.op = OP_ARROW;
     else {
       t->extra.op = OP_MINUS;
       goto sin;

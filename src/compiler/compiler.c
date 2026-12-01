@@ -1,6 +1,9 @@
 
 #include "compiler.h"
+#include "compiler/lexer/lexer.h"
+#include "compiler/parser/ast.h"
 #include "lexer/lexer.c"
+#include "parser/parser.c"
 
 static char *op_to_string(op_token op) {
   switch (op) {
@@ -174,6 +177,11 @@ static void print_tokens(token *t) {
   printf("%s\n", token_msg);
 }
 
+static b32 flag_is(string8 flag, const char *name) {
+  usize n = strlen(name);
+  return flag.len == n && memcmp(flag.str, name, n) == 0;
+}
+
 string8 compiler(string8 flag, string8 buff) {
   mem_arena *perm_arena = arena_create(GiB(1), MiB(1));
 
@@ -187,27 +195,30 @@ string8 compiler(string8 flag, string8 buff) {
 
   lexer_init(scratch.arena, &lexer, buff);
 
-  b32 lex_print = (strncmp("--lex", flag.str, flag.len) == 0);
+  b32 lex_print = flag_is(flag, "--lex");
 
-  token *t = lexer_next_token(&lexer);
-  while (t->type != TOK_EOF) {
-    if (lex_print)
+  if (lex_print) {
+    token *t = lexer_next_token(&lexer);
+    while (t->type != TOK_EOF) {
       print_tokens(t);
-
-    t = lexer_next_token(&lexer);
+      t = lexer_next_token(&lexer);
+    }
+  } else {
+    ast_node *ast = parse(perm_arena, buff);
+    (void)ast;
   }
 
   arena_scratch_release(scratch);
   // TODO parser
-  if (strncmp("--parse", flag.str, flag.len)) {
+  if (flag_is(flag, "--parse")) {
     goto out;
   }
   // TODO codegen
-  if (strncmp("--codegen", flag.str, flag.len)) {
+  if (flag_is(flag, "--codegen")) {
     goto out;
   }
   // TODO Assembly
-  if (strncmp("-S", flag.str, flag.len)) {
+  if (flag_is(flag, "-S")) {
     goto out;
   }
 
