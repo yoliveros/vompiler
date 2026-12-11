@@ -1,9 +1,11 @@
 
 #include "compiler.h"
+#include "base/base_defs.h"
 #include "compiler/lexer/lexer.h"
 #include "compiler/parser/ast.h"
 #include "lexer/lexer.c"
 #include "parser/parser.c"
+#include "codegen/codegen.c"
 
 static char *op_to_string(op_token op) {
   switch (op) {
@@ -185,10 +187,6 @@ static b32 flag_is(string8 flag, const char *name) {
 string8 compiler(string8 flag, string8 buff) {
   mem_arena *perm_arena = arena_create(GiB(1), MiB(1));
 
-  // TODO parser
-  // TODO codegen
-  // TODO Assembly
-
   // lexer
   lexer lexer = {0};
   mem_arena_temp scratch = arena_scratch_get(nullptr, 0);
@@ -205,22 +203,18 @@ string8 compiler(string8 flag, string8 buff) {
     }
   } else {
     ast_node *ast = parse(perm_arena, buff);
-    (void)ast;
+
+    FILE *out = fopen("out.s", "w");
+    if (!out) {
+      fprintf(stderr, "could not open out.s\n");
+      goto out;
+    }
+
+    codegen(ast, out);
+    fclose(out);
   }
 
   arena_scratch_release(scratch);
-  // TODO parser
-  if (flag_is(flag, "--parse")) {
-    goto out;
-  }
-  // TODO codegen
-  if (flag_is(flag, "--codegen")) {
-    goto out;
-  }
-  // TODO Assembly
-  if (flag_is(flag, "-S")) {
-    goto out;
-  }
 
 out:
   arena_destroy(perm_arena);

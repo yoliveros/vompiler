@@ -24,8 +24,8 @@ int main(int argc, char **argv) {
       file = STRING8_PTR(argv[i]);
   }
 
-  b32 succ = driver(flags, file);
+  if (!driver(flags, file))
+    return EXIT_FAILURE;
 
-  if (succ)
-    return 0;
+  return 0;
 }

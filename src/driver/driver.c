@@ -39,10 +39,7 @@ b32 driver(string8 flags, string8 file) {
 
   string8 file_content = os_read_file(pp_file);
 
-  string8 comp_file = compiler(flags, file_content);
+  compiler(flags, file_content);
 
-  // b32 success = linker(comp_file);
-
-  // return success;
-  return true;
+  return system("gcc out.s -o out") == 0;
 }
